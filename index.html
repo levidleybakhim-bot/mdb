@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmacias Similares | Portal Clínico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: {
+                fontFamily: { sans: ['"Figtree"','system-ui','sans-serif'], display: ['"Bricolage Grotesque"','"Figtree"','sans-serif'] },
+                colors: { simi: { blue: '#0047BA', dark: '#0B2559', light: '#E9F0FC', yellow: '#FFD100', yellowHover: '#F2C200', red: '#D9264D', bg: '#F5F7FB' } }
+            }}
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        h1, h2, h3 { text-wrap: balance; }
+        p { text-wrap: pretty; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #B9C7E3; border-radius: 9999px; }
+        .fade-in { animation: fadeIn 0.22s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .avatar-ring { background: linear-gradient(135deg,#FFD100 0%,#FFD100 40%,#0047BA 40%,#0047BA 100%); padding: 3px; }
+        .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+        @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        /* Capa de refinamiento: bordes finos, pesos moderados, etiquetas en minúsculas, sombras suaves */
+        body .border-2 { border-width: 1px; }
+        body .font-black { font-weight: 700; }
+        body .font-extrabold { font-weight: 600; }
+        body .uppercase { text-transform: none; letter-spacing: 0; }
+        body .rounded-3xl { border-radius: 1.25rem; }
+        body .shadow-2xl, body .shadow-xl { box-shadow: 0 24px 48px -24px rgba(11,37,89,.35); }
+        body .shadow-lg { box-shadow: 0 10px 24px -14px rgba(11,37,89,.35); }
+        body input, body select, body textarea { background-color: #fff; transition: border-color .15s, box-shadow .15s; }
+        body input:focus, body select:focus, body textarea:focus { border-color: #0047BA; box-shadow: 0 0 0 3px rgba(0,71,186,.16); }
+        body :focus-visible { outline: 2px solid #0047BA; outline-offset: 2px; }
+        header :focus-visible { outline-color: #FFD100; }
+        @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+    </style>
+</head>
+
+<body class="bg-simi-bg text-slate-800 font-sans antialiased selection:bg-simi-yellow selection:text-simi-dark">
+<div class="min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-simi-dark text-white sticky top-0 z-30 border-b border-white/10">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-simi-yellow flex items-center justify-center"><i data-lucide="cross" class="w-6 h-6 text-simi-blue stroke-[3]"></i></div>
+                <div class="leading-tight">
+                    <span class="font-display font-bold text-lg block">Farmacias Similares</span>
+                    <span class="text-xs text-blue-200 block">Consultorios Dr. Simi</span>
+                </div>
+            </div>
+            <nav class="hidden md:flex items-center p-1 rounded-xl bg-white/10">
+                <button id="tabBtnPacientes" onclick="switchPortalTab('pacientes')" class="flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all bg-simi-yellow text-simi-dark shadow-md">
+                    <i data-lucide="heart-handshake" class="w-4 h-4"></i><span>Área de Pacientes</span>
+                </button>
+                <button id="tabBtnTrabajadores" onclick="switchPortalTab('trabajadores')" class="flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-white/90 hover:text-simi-yellow">
+                    <i data-lucide="stethoscope" class="w-4 h-4"></i><span>Portal Médico</span>
+                </button>
+            </nav>
+            <div class="flex items-center gap-3 shrink-0">
+                <div id="dbStatusBadge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs font-semibold">
+                    <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span id="syncLabel">Sistema Listo</span>
+                </div>
+                <button id="headerPatientChip" onclick="switchPortalTab('pacientes')" class="hidden items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-xl bg-white text-simi-dark text-xs font-semibold hover:bg-simi-yellow transition-colors">
+                    <span id="headerPatientAvatar" class="w-7 h-7 rounded-lg bg-simi-blue text-simi-yellow font-bold text-[11px] flex items-center justify-center">PA</span>
+                    <div class="text-left hidden sm:block">
+                        <span id="headerPatientName" class="block leading-tight truncate max-w-[130px]">Paciente</span>
+                        <span class="block text-[10px] font-medium text-simi-blue leading-tight">Expediente activo</span>
+                    </div>
+                </button>
+                <div id="headerWorkerChip" class="hidden items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-semibold">
+                    <span id="headerWorkerAvatar" class="w-7 h-7 rounded-lg bg-simi-yellow text-simi-dark font-bold text-[11px] flex items-center justify-center">DR</span>
+                    <div class="text-left hidden sm:block">
+                        <span id="headerWorkerName" class="block leading-tight truncate max-w-[130px]">Especialista</span>
+                        <span id="headerWorkerRole" class="block text-[10px] font-medium text-blue-200 leading-tight">Personal Clínico</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="md:hidden border-t border-white/10 px-4 py-2.5 grid grid-cols-2 gap-2">
+            <button id="mobileTabBtnPacientes" onclick="switchPortalTab('pacientes')" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-simi-yellow text-simi-dark shadow-sm"><i data-lucide="heart-handshake" class="w-4 h-4 shrink-0"></i><span>Pacientes</span></button>
+            <button id="mobileTabBtnTrabajadores" onclick="switchPortalTab('trabajadores')" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-white bg-white/10"><i data-lucide="stethoscope" class="w-4 h-4 shrink-0"></i><span>Personal Médico</span></button>
+        </div>
+    </header>
+
+    <!-- VISTA PACIENTES -->
+    <main id="viewPacientes" class="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-8 py-8 space-y-8 fade-in">
+        <section id="patientHeroBanner" class="rounded-3xl bg-simi-blue text-white overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-5 items-center gap-10 p-6 sm:p-12">
+                <div class="lg:col-span-3 space-y-6">
+                    <h1 class="font-display text-4xl sm:text-5xl font-bold leading-[1.05] tracking-tight">Tu expediente médico, siempre a la mano</h1>
+                    <p class="text-base sm:text-lg text-blue-100 max-w-xl leading-relaxed">Regístrate como paciente y recibe consejos de salud personalizados por IA. Un médico real revisa cada consulta.</p>
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                        <button onclick="openPatientModal(false)" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-simi-yellow hover:bg-simi-yellowHover text-simi-dark font-display font-bold shadow-lg transition-colors"><i data-lucide="user-plus" class="w-5 h-5"></i><span>Darme de alta como paciente</span></button>
+                        <p class="text-sm text-blue-100">Consulta médica desde $50, sin cita</p>
+                    </div>
+                    <ul class="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-sm text-blue-100">
+                        <li class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-simi-yellow"></i>Datos seguros</li>
+                        <li class="flex items-center gap-2"><i data-lucide="stethoscope" class="w-4 h-4 text-simi-yellow"></i>Médicos certificados</li>
+                        <li class="flex items-center gap-2"><i data-lucide="bot" class="w-4 h-4 text-simi-yellow"></i>IA con seguimiento médico</li>
+                    </ul>
+                </div>
+                <div class="lg:col-span-2 flex justify-center pb-4">
+                    <div class="relative">
+                        <div class="absolute inset-0 translate-x-4 translate-y-4 rounded-[2.5rem] bg-simi-yellow"></div>
+                        <div class="relative w-56 h-64 sm:w-72 sm:h-80 rounded-[2.5rem] overflow-hidden bg-white border-4 border-white">
+                            <svg viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Doctor en caricatura" class="w-full h-full">
+<rect width="300" height="340" fill="#E9F0FC"/>
+<circle cx="150" cy="170" r="130" fill="#fff" opacity=".6"/>
+<g stroke="#0B2559" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path d="M38 340Q38 248 112 234L188 234Q262 248 262 340Z" fill="#fff"/>
+<path d="M122 234L150 296L178 234Z" fill="#0047BA"/>
+<path d="M108 236L134 300M192 236L166 300" fill="none"/>
+<rect x="136" y="200" width="28" height="38" rx="8" fill="#F2B98F"/>
+<circle cx="93" cy="152" r="11" fill="#F7C59F"/><circle cx="207" cy="152" r="11" fill="#F7C59F"/>
+<ellipse cx="150" cy="150" rx="58" ry="66" fill="#F7C59F"/>
+<path d="M92 142Q92 78 150 78Q208 78 208 142Q196 104 150 104Q104 104 92 142Z" fill="#3B2A20"/>
+<circle cx="150" cy="90" r="15" fill="#FFD100"/><circle cx="150" cy="90" r="5" fill="#fff" stroke-width="2"/>
+<circle cx="126" cy="152" r="17" fill="#fff" fill-opacity=".5"/><circle cx="174" cy="152" r="17" fill="#fff" fill-opacity=".5"/>
+<path d="M143 152H157" fill="none"/>
+<path d="M118 126Q127 120 136 126M164 126Q173 120 182 126" fill="none" stroke-width="3"/>
+<path d="M126 188Q150 212 174 188Z" fill="#fff"/>
+<path d="M118 238Q108 300 150 304Q192 300 182 238" fill="none" stroke-width="5"/>
+</g>
+<circle cx="126" cy="152" r="5" fill="#0B2559"/><circle cx="174" cy="152" r="5" fill="#0B2559"/>
+<circle cx="112" cy="176" r="8" fill="#F28B82" opacity=".5"/><circle cx="188" cy="176" r="8" fill="#F28B82" opacity=".5"/>
+<circle cx="150" cy="306" r="10" fill="#FFD100" stroke="#0B2559" stroke-width="4"/>
+<g transform="translate(212 276)"><rect width="30" height="26" rx="5" fill="#fff" stroke="#0B2559" stroke-width="3"/><path d="M15 6V20M8 13H22" stroke="#D9264D" stroke-width="5" stroke-linecap="round"/></g>
+</svg>
+                        </div>
+                        <span class="absolute -bottom-4 -left-3 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white text-simi-dark text-sm font-semibold shadow-lg"><span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>Dr. Simi IA disponible</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="activePatientCard" class="hidden bg-white rounded-3xl border-2 border-simi-blue shadow-xl overflow-hidden fade-in">
+            <div class="bg-simi-blue px-6 sm:px-8 py-5 text-white border-b-4 border-simi-yellow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-extrabold bg-simi-yellow text-simi-dark">
+                        <span class="w-2 h-2 rounded-full bg-simi-red animate-pulse"></span><span>Mi Expediente Activo</span>
+                    </span>
+                    <span id="patientDbIdBadge" class="text-xs text-blue-100 font-mono hidden md:inline">ID: --</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openAIConsultation()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-xs transition-all"><i data-lucide="bot" class="w-3.5 h-3.5"></i><span>Consultar Dr. Simi IA</span></button>
+                    <button onclick="openPatientModal(true)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-simi-yellow text-simi-dark hover:bg-simi-yellowHover text-xs font-extrabold shadow-xs transition-all"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>Editar Datos</span></button>
+                    <button onclick="switchToAnotherPatient()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-simi-dark hover:bg-black/40 text-white text-xs font-bold border border-white/25 transition-all"><i data-lucide="user-plus" class="w-3.5 h-3.5 text-simi-yellow"></i><span>Otro Paciente</span></button>
+                </div>
+            </div>
+            <div class="p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-simi-light">
+                    <div class="flex items-center gap-4">
+                        <div class="avatar-ring rounded-2xl shrink-0">
+                            <div class="w-16 h-16 rounded-2xl bg-simi-blue text-simi-yellow font-display font-black text-xl flex items-center justify-center overflow-hidden">
+                                <img id="patientCardAvatarImg" src="https://i.pravatar.cc/150?u=paciente-default" alt="" class="w-full h-full object-cover hidden">
+                                <span id="patientCardAvatarText">PA</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h2 id="patientCardName" class="font-display text-xl sm:text-2xl font-extrabold text-simi-dark tracking-tight">Nombre del Paciente</h2>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-simi-light text-simi-blue border border-simi-blue/20"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Registrado en BD</span>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-1">Expediente en <code class="text-xs font-bold bg-simi-light text-simi-blue px-2 py-0.5 rounded">medicore_hospital.usuarios</code></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="p-4 rounded-2xl bg-simi-light/60 border border-simi-blue/15"><div class="flex items-center gap-2 text-xs font-extrabold text-simi-blue uppercase"><i data-lucide="file-badge" class="w-4 h-4"></i><span>Expediente / CURP</span></div><p id="patientCardIdent" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5 break-words">--</p></div>
+                    <div class="p-4 rounded-2xl bg-simi-light/60 border border-simi-blue/15"><div class="flex items-center gap-2 text-xs font-extrabold text-simi-blue uppercase"><i data-lucide="bed" class="w-4 h-4"></i><span>Consultorio</span></div><p id="patientCardLocation" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5 break-words">--</p></div>
+                    <div class="p-4 rounded-2xl bg-simi-light/60 border border-simi-blue/15"><div class="flex items-center gap-2 text-xs font-extrabold text-simi-blue uppercase"><i data-lucide="phone" class="w-4 h-4"></i><span>Teléfono</span></div><p id="patientCardPhone" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5 break-words">--</p></div>
+                    <div class="p-4 rounded-2xl bg-simi-light/60 border border-simi-blue/15"><div class="flex items-center gap-2 text-xs font-extrabold text-simi-blue uppercase"><i data-lucide="mail" class="w-4 h-4"></i><span>Correo</span></div><p id="patientCardEmail" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5 break-words">--</p></div>
+                </div>
+                <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/90 border-2 border-simi-yellow">
+                    <div class="flex items-center gap-2 text-xs font-extrabold text-simi-dark uppercase mb-1.5"><i data-lucide="clipboard-plus" class="w-4 h-4 text-simi-blue"></i><span>Notas Médicas y Motivo de Consulta</span></div>
+                    <p id="patientCardNotes" class="text-sm text-slate-800 font-medium leading-relaxed">Sin observaciones.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-8 pt-4">
+            <div class="border-t-2 border-simi-blue pt-5 space-y-2"><div class="flex items-center gap-2.5 text-simi-blue"><i data-lucide="clock" class="w-5 h-5"></i><h3 class="font-display text-lg font-semibold text-simi-dark">Atención accesible</h3></div><p class="text-sm text-slate-600 leading-relaxed max-w-sm">Tu registro agiliza la recepción en el consultorio y el seguimiento de tu receta.</p></div>
+            <div class="border-t-2 border-simi-blue pt-5 space-y-2"><div class="flex items-center gap-2.5 text-simi-blue"><i data-lucide="folder-heart" class="w-5 h-5"></i><h3 class="font-display text-lg font-semibold text-simi-dark">Todo queda guardado</h3></div><p class="text-sm text-slate-600 leading-relaxed max-w-sm">Cada consulta y cada cambio se guardan en tu expediente para que tu médico dé seguimiento.</p></div>
+            <div class="border-t-2 border-simi-blue pt-5 space-y-2"><div class="flex items-center gap-2.5 text-simi-blue"><i data-lucide="bot" class="w-5 h-5"></i><h3 class="font-display text-lg font-semibold text-simi-dark">IA con revisión médica</h3></div><p class="text-sm text-slate-600 leading-relaxed max-w-sm">Tus consultas con el Dr. Simi IA las revisan médicos reales.</p></div>
+            </section>
+    </main>
+
+    <!-- VISTA TRABAJADORES (CON REGISTRO Y LOGIN RESTAURADOS) -->
+    <main id="viewTrabajadores" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-8 py-8 fade-in">
+        <div id="workerAuthScreen" class="max-w-4xl mx-auto py-4 sm:py-8">
+            <div class="bg-white rounded-3xl border-2 border-simi-blue shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-5">
+                <div class="hidden md:block md:col-span-2 relative bg-simi-dark min-h-[500px]">
+                    <img src="https://images.unsplash.com/photo-1582750433449-648ed127bb54?w=800&q=80" alt="" class="absolute inset-0 w-full h-full object-cover opacity-90">
+                    <div class="absolute inset-0 bg-gradient-to-t from-simi-dark/95 via-simi-dark/40 to-transparent"></div>
+                    <div class="relative h-full flex flex-col justify-end p-6 text-white">
+                        <div class="w-12 h-12 rounded-2xl bg-simi-yellow text-simi-dark flex items-center justify-center mb-3 shadow-md"><i data-lucide="stethoscope" class="w-6 h-6 stroke-[2.5]"></i></div>
+                        <h2 class="font-display text-xl font-black leading-tight">Bienvenido, personal de salud</h2>
+                        <p class="text-xs text-blue-100 mt-1.5 leading-relaxed">Administra expedientes, consultas IA de pacientes y personal clínico.</p>
+                    </div>
+                </div>
+                <div class="md:col-span-3">
+                    <div class="bg-simi-blue px-6 sm:px-8 py-7 text-white border-b-4 border-simi-yellow">
+                        <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-simi-yellow text-simi-dark uppercase">Acceso Personal de Salud</span>
+                        <h1 class="font-display text-xl sm:text-2xl font-black tracking-tight mt-3">Portal de Médicos y Enfermería</h1>
+                    </div>
+                    <div class="px-6 sm:px-8 pt-6">
+                        <div class="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-simi-light border border-simi-blue/20">
+                            <button type="button" id="workerAuthModeLoginBtn" onclick="setWorkerAuthMode('login')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold bg-simi-blue text-white shadow-xs">Iniciar Sesión</button>
+                            <button type="button" id="workerAuthModeRegisterBtn" onclick="setWorkerAuthMode('register')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-simi-blue hover:bg-white/60">Registro Rápido</button>
+                        </div>
+                    </div>
+                    <form id="workerAuthForm" onsubmit="handleWorkerLoginOrRegister(event)" novalidate class="p-6 sm:p-8 space-y-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Nombre Completo <span id="workerNameOptionalTag" class="text-slate-500 font-normal lowercase">(opcional al iniciar sesión)</span></label>
+                            <input type="text" id="workerLoginNombre" placeholder="Ej. Dr. Víctor González" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue">
+                        </div>
+                        <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Correo *</label><input type="text" id="workerLoginEmail" required placeholder="doctor@similares.com" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Cargo / Rol *</label>
+                                <select id="workerLoginRol" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm bg-white font-semibold focus:outline-none focus:border-simi-blue">
+                                    <option value="Médico Especialista">Médico Especialista</option>
+                                    <option value="Enfermería">Enfermería</option>
+                                </select>
+                            </div>
+                            <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Cédula *</label><input type="text" id="workerLoginCedula" required placeholder="CED-849201" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                        </div>
+                        <div id="workerExtraSpecialtyWrap" class="hidden"><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Especialidad</label><input type="text" id="workerLoginEspecialidad" placeholder="Ej. Medicina General" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                        <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Contraseña *</label><input type="password" id="workerLoginPassword" required placeholder="Mínimo 3 caracteres" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                        <div class="pt-2">
+                            <button type="submit" id="workerAuthSubmitBtn" class="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-simi-yellow hover:bg-simi-yellowHover text-simi-dark text-sm font-display font-extrabold shadow-md transition-all">
+                                <i data-lucide="log-in" class="w-4 h-4 stroke-[2.5]"></i><span id="workerAuthSubmitText">Acceder al Panel Médico</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div id="workerDashboardScreen" class="hidden space-y-6 fade-in">
+            <section class="relative rounded-2xl p-5 sm:p-6 text-white bg-simi-blue border-b-4 border-simi-yellow overflow-hidden">
+                <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="avatar-ring rounded-2xl shrink-0">
+                            <div id="workerBannerAvatar" class="w-14 h-14 rounded-2xl bg-simi-yellow text-simi-dark font-display font-black text-lg flex items-center justify-center shadow-md overflow-hidden">
+                                <img id="workerBannerAvatarImg" src="https://i.pravatar.cc/150?u=doctor-default" alt="" class="w-full h-full object-cover hidden">
+                                <span id="workerBannerAvatarText">DR</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 id="workerBannerName" class="font-display text-lg sm:text-xl font-extrabold">Profesional de Salud</h2>
+                                <span id="workerBannerRoleBadge" class="px-3 py-0.5 rounded-full text-xs font-extrabold bg-simi-yellow text-simi-dark">Médico</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-blue-100 mt-1">Cédula: <strong id="workerBannerCedula" class="text-simi-yellow">--</strong> · <span id="workerBannerEmail">--</span></p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="openAdminUserModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-simi-yellow hover:bg-simi-yellowHover text-simi-dark text-xs sm:text-sm font-extrabold shadow-md"><i data-lucide="user-plus" class="w-4 h-4 stroke-[2.5]"></i><span>Insertar Registro</span></button>
+                        <button onclick="handleWorkerLogout()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-simi-dark hover:bg-simi-red text-white text-xs sm:text-sm font-bold border border-white/20"><i data-lucide="log-out" class="w-4 h-4"></i><span>Cerrar Sesión</span></button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="flex gap-2 p-1.5 rounded-2xl bg-white border-2 border-simi-blue/20 w-fit shadow-sm">
+                <button id="subTabDirectorio" onclick="switchWorkerSubTab('directorio')" class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all bg-simi-blue text-white shadow-sm"><i data-lucide="clipboard-list" class="w-4 h-4"></i><span>Directorio Clínico</span></button>
+                <button id="subTabConsultas" onclick="switchWorkerSubTab('consultas')" class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-simi-blue hover:bg-simi-light transition-all relative"><i data-lucide="bot" class="w-4 h-4"></i><span>Consultas IA</span><span id="unreadBadge" class="hidden ml-1 px-2 py-0.5 rounded-full bg-simi-red text-white text-[10px] font-black">0</span></button>
+            </div>
+
+            <!-- SUB-VISTA DIRECTORIO -->
+            <div id="workerSubViewDirectorio" class="space-y-6">
+                <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+                    <div class="bg-white rounded-2xl p-5 border-2 border-simi-blue/15 border-l-4 border-l-simi-blue shadow-xs flex items-center justify-between"><div><p class="text-xs font-extrabold text-simi-blue uppercase">Total Registros</p><h3 id="kpi-total" class="font-display text-2xl sm:text-3xl font-black text-simi-dark mt-1">0</h3></div><div class="w-12 h-12 rounded-2xl bg-simi-light text-simi-blue flex items-center justify-center"><i data-lucide="database" class="w-6 h-6"></i></div></div>
+                    <div class="bg-white rounded-2xl p-5 border-2 border-simi-blue/15 border-l-4 border-l-simi-yellow shadow-xs flex items-center justify-between"><div><p class="text-xs font-extrabold text-slate-600 uppercase">Pacientes</p><h3 id="kpi-pacientes" class="font-display text-2xl sm:text-3xl font-black text-simi-blue mt-1">0</h3></div><div class="w-12 h-12 rounded-2xl bg-simi-yellow/30 text-simi-dark flex items-center justify-center"><i data-lucide="heart-handshake" class="w-6 h-6"></i></div></div>
+                    <div class="bg-white rounded-2xl p-5 border-2 border-simi-blue/15 border-l-4 border-l-simi-blue shadow-xs flex items-center justify-between"><div><p class="text-xs font-extrabold text-slate-600 uppercase">Médicos Simi</p><h3 id="kpi-medicos" class="font-display text-2xl sm:text-3xl font-black text-simi-dark mt-1">0</h3></div><div class="w-12 h-12 rounded-2xl bg-simi-light text-simi-blue flex items-center justify-center"><i data-lucide="stethoscope" class="w-6 h-6"></i></div></div>
+                    <div class="bg-white rounded-2xl p-5 border-2 border-simi-blue/15 border-l-4 border-l-simi-red shadow-xs flex items-center justify-between"><div><p class="text-xs font-extrabold text-slate-600 uppercase">Enfermería</p><h3 id="kpi-enfermeria" class="font-display text-2xl sm:text-3xl font-black text-simi-red mt-1">0</h3></div><div class="w-12 h-12 rounded-2xl bg-rose-50 text-simi-red flex items-center justify-center"><i data-lucide="heart-pulse" class="w-6 h-6"></i></div></div>
+                </section>
+
+                <section class="bg-white rounded-2xl border-2 border-simi-blue/15 shadow-xs p-4 sm:p-5">
+                    <div class="flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center">
+                        <div class="relative flex-1 max-w-xl"><i data-lucide="search" class="w-4 h-4 text-simi-blue absolute left-3.5 top-1/2 -translate-y-1/2"></i><input type="text" id="searchInput" oninput="renderWorkerTable()" placeholder="Buscar por nombre, expediente, cédula..." class="w-full pl-10 pr-4 py-2.5 bg-simi-light/50 border-2 border-slate-200 rounded-xl text-sm focus:outline-none focus:border-simi-blue"></div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <select id="filterRole" onchange="renderWorkerTable()" class="px-3.5 py-2.5 bg-simi-light/50 border-2 border-slate-200 rounded-xl text-sm text-simi-dark font-bold focus:outline-none focus:border-simi-blue"><option value="ALL">Todos los Perfiles</option><option value="Paciente">Pacientes</option><option value="Médico Especialista">Médicos</option><option value="Enfermería">Enfermería</option></select>
+                            <select id="filterStatus" onchange="renderWorkerTable()" class="px-3.5 py-2.5 bg-simi-light/50 border-2 border-slate-200 rounded-xl text-sm text-simi-dark font-bold focus:outline-none focus:border-simi-blue"><option value="ALL">Todos los Estados</option><option value="Activo">Activo</option><option value="En Turno">En Turno</option><option value="En Consulta">En Consulta</option><option value="Inactivo">Inactivo</option></select>
+                            <button onclick="resetWorkerFilters()" class="p-2.5 rounded-xl border-2 border-slate-200 text-simi-blue hover:bg-simi-light"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+                            <button onclick="fetchUsers(true)" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-simi-blue hover:bg-simi-dark text-white text-sm font-bold"><i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4 text-simi-yellow"></i><span>Actualizar</span></button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl border-2 border-simi-blue/20 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b-2 border-simi-yellow flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-simi-blue text-white">
+                        <div class="flex items-center gap-2.5"><span class="font-display text-sm font-extrabold uppercase">Directorio Clínico</span><span id="recordsCountBadge" class="px-3 py-0.5 rounded-full text-xs font-extrabold bg-simi-yellow text-simi-dark">0 registros</span></div>
+                        <div id="storageModeTag" class="text-xs text-blue-100 font-mono">MongoDB</div>
+                    </div>
+                    <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="border-b-2 border-simi-blue/15 bg-simi-light text-[11px] font-extrabold text-simi-dark uppercase"><th class="py-3.5 px-6">Nombre / Contacto</th><th class="py-3.5 px-4">Perfil</th><th class="py-3.5 px-4">Especialidad</th><th class="py-3.5 px-4">Expediente / Ubicación</th><th class="py-3.5 px-4">Estado</th><th class="py-3.5 px-6 text-right">Acciones</th></tr></thead><tbody id="usersTableBody" class="divide-y divide-slate-100 text-sm"></tbody></table></div>
+                    <div id="emptyState" class="py-16 px-6 text-center"><div class="w-16 h-16 rounded-2xl bg-simi-light text-simi-blue flex items-center justify-center mx-auto mb-4"><i data-lucide="clipboard-list" class="w-8 h-8"></i></div><h3 id="emptyStateTitle" class="font-display text-base sm:text-lg font-extrabold text-simi-dark">No hay registros</h3><p id="emptyStateDescription" class="text-sm text-slate-600 max-w-md mx-auto mt-1.5">Inserta un nuevo registro para comenzar.</p></div>
+                </section>
+            </div>
+
+            <!-- SUB-VISTA CONSULTAS IA -->
+            <div id="workerSubViewConsultas" class="hidden space-y-6 fade-in">
+                <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-4 border-2 border-simi-blue/15 border-l-4 border-l-simi-blue shadow-xs"><p class="text-xs font-extrabold text-simi-blue uppercase">Total Consultas</p><h3 id="consultaKpiTotal" class="font-display text-2xl font-black text-simi-dark mt-1">0</h3></div>
+                    <div class="bg-white rounded-2xl p-4 border-2 border-simi-blue/15 border-l-4 border-l-simi-yellow shadow-xs"><p class="text-xs font-extrabold text-amber-600 uppercase">Sin Revisar</p><h3 id="consultaKpiNoRevisadas" class="font-display text-2xl font-black text-amber-600 mt-1">0</h3></div>
+                    <div class="bg-white rounded-2xl p-4 border-2 border-simi-blue/15 border-l-4 border-l-simi-blue shadow-xs"><p class="text-xs font-extrabold text-slate-600 uppercase">Hoy</p><h3 id="consultaKpiHoy" class="font-display text-2xl font-black text-simi-dark mt-1">0</h3></div>
+                    <div class="bg-white rounded-2xl p-4 border-2 border-simi-blue/15 border-l-4 border-l-simi-red shadow-xs"><p class="text-xs font-extrabold text-simi-red uppercase">Urgentes</p><h3 id="consultaKpiUrgentes" class="font-display text-2xl font-black text-simi-red mt-1">0</h3></div>
+                </section>
+
+                <section class="bg-white rounded-2xl border-2 border-simi-blue/15 shadow-xs p-4 sm:p-5">
+                    <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+                        <div class="relative flex-1 max-w-md"><i data-lucide="search" class="w-4 h-4 text-simi-blue absolute left-3.5 top-1/2 -translate-y-1/2"></i><input type="text" id="searchConsulta" oninput="renderConsultationsList()" placeholder="Buscar por paciente o pregunta..." class="w-full pl-10 pr-4 py-2.5 bg-simi-light/50 border-2 border-slate-200 rounded-xl text-sm focus:outline-none focus:border-simi-blue"></div>
+                        <select id="filterConsultaEstado" onchange="renderConsultationsList()" class="px-3.5 py-2.5 bg-simi-light/50 border-2 border-slate-200 rounded-xl text-sm text-simi-dark font-bold focus:outline-none focus:border-simi-blue"><option value="ALL">Todos los estados</option><option value="false">Sin revisar</option><option value="true">Revisadas</option></select>
+                        <select id="filterConsultaPrioridad" onchange="renderConsultationsList()" class="px-3.5 py-2.5 bg-simi-light/50 border-2 border-slate-200 rounded-xl text-sm text-simi-dark font-bold focus:outline-none focus:border-simi-blue"><option value="ALL">Todas las prioridades</option><option value="urgente">🚨 Urgente</option><option value="alta">⚠️ Alta</option><option value="normal">Normal</option><option value="baja">Baja</option></select>
+                        <button onclick="fetchConsultations()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-simi-blue hover:bg-simi-dark text-white text-sm font-bold"><i data-lucide="refresh-cw" class="w-4 h-4 text-simi-yellow"></i><span>Refrescar</span></button>
+                    </div>
+                </section>
+
+                <div id="consultasListContainer" class="space-y-3"></div>
+                <div id="consultasEmptyState" class="hidden bg-white rounded-2xl border-2 border-simi-blue/15 py-16 text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-simi-yellow text-simi-dark flex items-center justify-center mx-auto mb-4"><i data-lucide="bot" class="w-8 h-8 stroke-[2.5]"></i></div>
+                    <h3 class="font-display text-lg font-extrabold text-simi-dark">Sin consultas IA registradas</h3>
+                    <p class="text-sm text-slate-600 mt-1.5">Cuando los pacientes usen el Dr. Simi IA, sus consultas aparecerán aquí.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL PACIENTE -->
+<div id="patientModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-simi-dark/70 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border-2 border-simi-blue overflow-hidden fade-in">
+        <div class="px-6 py-5 bg-simi-blue text-white border-b-4 border-simi-yellow flex items-center justify-between relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&q=80" alt="" class="absolute inset-0 w-full h-full object-cover opacity-20">
+            <div class="relative flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-simi-yellow text-simi-dark flex items-center justify-center"><i data-lucide="heart-handshake" class="w-5 h-5 stroke-[2.5]"></i></div><div><h3 id="patientModalTitle" class="font-display text-base sm:text-lg font-extrabold">Darse de Alta como Paciente</h3><p class="text-xs text-blue-100">Se guardará en tu expediente clínico</p></div></div>
+            <button onclick="closePatientModal()" class="relative p-2 rounded-lg text-white/80 hover:text-simi-yellow hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form id="patientForm" onsubmit="handleSavePatient(event)" novalidate class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2"><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Nombre Completo *</label><input type="text" id="patNombre" required placeholder="Nombre y apellidos" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Correo *</label><input type="text" id="patEmail" required placeholder="correo@dominio.com" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Teléfono *</label><input type="tel" id="patTelefono" required placeholder="+52 998 000 0000" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Expediente / CURP *</label><input type="text" id="patIdentificacion" required placeholder="EXP-2026-089" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Consultorio / Sala *</label><input type="text" id="patUbicacion" required placeholder="Consultorio 1" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Notas Médicas (la IA y los médicos las verán)</label><textarea id="patNotas" rows="3" placeholder="Ej. Tengo diabetes tipo 2, hipertensión, alergia a la penicilina..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></textarea></div>
+            </div>
+            <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+                <button type="button" onclick="closePatientModal()" class="px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50">Cancelar</button>
+                <button type="submit" id="savePatientBtn" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-simi-yellow hover:bg-simi-yellowHover text-simi-dark text-sm font-display font-extrabold shadow-md"><i data-lucide="check" class="w-4 h-4 stroke-[2.5]"></i><span id="savePatientBtnText">Guardar Expediente</span></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL ADMIN USUARIO -->
+<div id="adminUserModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-simi-dark/70 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border-2 border-simi-blue overflow-hidden fade-in">
+        <div class="px-6 py-4 bg-simi-blue text-white border-b-4 border-simi-yellow flex items-center justify-between">
+            <div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-simi-yellow text-simi-dark flex items-center justify-center"><i data-lucide="user-plus" class="w-5 h-5 stroke-[2.5]"></i></div><div><h3 id="adminModalTitle" class="font-display text-base font-extrabold">Insertar Nuevo Registro</h3><p id="adminModalSubtitle" class="text-xs text-blue-100">Directorio Clínico</p></div></div>
+            <button onclick="closeAdminUserModal()" class="p-2 rounded-lg text-white/80 hover:text-simi-yellow hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form id="adminUserForm" onsubmit="handleSaveAdminUser(event)" novalidate class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+            <input type="hidden" id="adminUserId">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2"><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Nombre *</label><input type="text" id="admNombre" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Correo *</label><input type="text" id="admEmail" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Teléfono *</label><input type="tel" id="admTelefono" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Perfil *</label><select id="admRol" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm bg-white font-semibold"><option value="Paciente">Paciente</option><option value="Médico Especialista">Médico</option><option value="Enfermería">Enfermería</option></select></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Especialidad *</label><input type="text" id="admEspecialidad" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Expediente / Cédula *</label><input type="text" id="admIdentificacion" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Consultorio *</label><input type="text" id="admUbicacion" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Estado *</label><select id="admEstado" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm bg-white font-semibold"><option value="Activo">Activo</option><option value="En Turno">En Turno</option><option value="En Consulta">En Consulta</option><option value="Inactivo">Inactivo</option></select></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-extrabold text-simi-dark uppercase mb-1.5">Notas</label><textarea id="admNotas" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue"></textarea></div>
+            </div>
+            <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+                <button type="button" onclick="closeAdminUserModal()" class="px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50">Cancelar</button>
+                <button type="submit" id="saveAdminUserBtn" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-simi-blue hover:bg-simi-dark text-white text-sm font-extrabold shadow-md"><i data-lucide="check" class="w-4 h-4 text-simi-yellow"></i><span id="saveAdminUserBtnText">Guardar</span></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL ELIMINAR -->
+<div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-simi-dark/70 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border-2 border-simi-red p-6 fade-in">
+        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-simi-red flex items-center justify-center mb-4"><i data-lucide="user-minus" class="w-6 h-6"></i></div>
+        <h3 class="font-display text-lg font-extrabold text-simi-dark">¿Eliminar registro?</h3>
+        <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">Estás a punto de eliminar a <strong id="deleteUserName"></strong> (ID: <span id="deleteUserIdent" class="font-bold text-simi-blue"></span>). No se puede deshacer.</p>
+        <div class="mt-6 flex justify-end gap-3"><button onclick="closeDeleteModal()" class="px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50">Cancelar</button><button onclick="confirmDeleteUser()" id="confirmDeleteBtn" class="px-4 py-2.5 rounded-xl bg-simi-red hover:bg-rose-700 text-white text-sm font-extrabold shadow-md">Eliminar</button></div>
+    </div>
+</div>
+
+<!-- MODAL IA -->
+<div id="aiConsultModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-simi-dark/75 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border-2 border-simi-blue overflow-hidden fade-in flex flex-col max-h-[92vh]">
+        <div class="relative px-6 py-5 bg-gradient-to-r from-simi-blue via-simi-blue to-simi-dark text-white border-b-4 border-simi-yellow overflow-hidden shrink-0">
+            <img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&q=80" alt="" class="absolute inset-0 w-full h-full object-cover opacity-20">
+            <div class="relative flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-simi-yellow text-simi-dark flex items-center justify-center shadow-md relative"><i data-lucide="bot" class="w-6 h-6 stroke-[2.5]"></i><span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white pulse-dot"></span></div>
+                    <div><h3 class="font-display text-base sm:text-lg font-extrabold flex items-center gap-2">Dr. Simi IA <span class="text-[10px] px-2 py-0.5 rounded-full bg-simi-yellow text-simi-dark font-black">BETA</span></h3><p class="text-xs text-blue-100">Tus consultas son guardadas y revisadas por médicos</p></div>
+                </div>
+                <button onclick="closeAIConsultation()" class="p-2 rounded-lg text-white/80 hover:text-simi-yellow hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+        </div>
+        <div class="px-5 pt-4 shrink-0"><div id="aiGreeting" class="p-3 rounded-2xl bg-simi-light border border-simi-blue/15 text-sm text-simi-dark font-semibold"></div></div>
+        <div class="px-5 py-3 overflow-y-auto flex-1">
+            <div class="flex items-center gap-2 mb-3"><i data-lucide="sparkles" class="w-4 h-4 text-simi-blue"></i><h4 class="text-xs font-extrabold text-simi-dark uppercase tracking-wider">Consejos para tu expediente</h4></div>
+            <div id="aiConsejosGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <div class="mt-5 pt-4 border-t-2 border-simi-light">
+                <div class="flex items-center gap-2 mb-3"><i data-lucide="message-circle" class="w-4 h-4 text-simi-blue"></i><h4 class="text-xs font-extrabold text-simi-dark uppercase tracking-wider">Pregúntale a la IA</h4></div>
+                <div id="aiChatHistory" class="space-y-2 max-h-56 overflow-y-auto pr-1 mb-3"></div>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <button onclick="quickAsk('¿Qué debo desayunar?')" class="text-[11px] px-3 py-1.5 rounded-full bg-simi-light border border-simi-blue/20 text-simi-blue font-bold hover:bg-simi-yellow hover:text-simi-dark transition-all">🍳 Desayuno</button>
+                    <button onclick="quickAsk('¿Cómo controlo mi presión?')" class="text-[11px] px-3 py-1.5 rounded-full bg-simi-light border border-simi-blue/20 text-simi-blue font-bold hover:bg-simi-yellow hover:text-simi-dark transition-all">❤️ Presión</button>
+                    <button onclick="quickAsk('¿Cuándo debo ir a urgencias?')" class="text-[11px] px-3 py-1.5 rounded-full bg-simi-light border border-simi-blue/20 text-simi-blue font-bold hover:bg-simi-yellow hover:text-simi-dark transition-all">🚨 Urgencias</button>
+                    <button onclick="quickAsk('Dame tips para dormir mejor')" class="text-[11px] px-3 py-1.5 rounded-full bg-simi-light border border-simi-blue/20 text-simi-blue font-bold hover:bg-simi-yellow hover:text-simi-dark transition-all">😴 Dormir</button>
+                </div>
+                <form onsubmit="sendAIMessage(event)" class="flex gap-2">
+                    <input type="text" id="aiChatInput" placeholder="Escribe tu pregunta..." class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:outline-none focus:border-simi-blue">
+                    <button type="submit" id="aiChatSendBtn" class="px-4 py-2.5 rounded-xl bg-simi-blue hover:bg-simi-dark text-white text-sm font-extrabold flex items-center gap-2 shadow-md"><i data-lucide="send" class="w-4 h-4"></i><span class="hidden sm:inline">Enviar</span></button>
+                </form>
+            </div>
+        </div>
+        <div class="px-5 py-3 border-t-2 border-simi-light bg-simi-light/40 shrink-0"><p class="text-[11px] text-slate-600 leading-snug flex items-start gap-1.5"><i data-lucide="shield-alert" class="w-3.5 h-3.5 text-simi-red shrink-0 mt-0.5"></i><span>Información orientativa. Todas tus consultas quedan registradas y disponibles para revisión médica. No sustituye una consulta presencial.</span></p></div>
+    </div>
+</div>
+
+<!-- MODAL DETALLE CONSULTA -->
+<div id="consultaDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-simi-dark/75 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border-2 border-simi-blue overflow-hidden fade-in flex flex-col max-h-[92vh]">
+        <div class="px-6 py-4 bg-simi-blue text-white border-b-4 border-simi-yellow flex items-center justify-between">
+            <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-simi-yellow text-simi-dark flex items-center justify-center"><i data-lucide="file-text" class="w-5 h-5 stroke-[2.5]"></i></div><div><h3 class="font-display text-base font-extrabold">Detalle de Consulta IA</h3><p id="consultaDetailFecha" class="text-xs text-blue-100">--</p></div></div>
+            <button onclick="closeConsultaDetail()" class="p-2 rounded-lg text-white/80 hover:text-simi-yellow hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="consultaDetailBody" class="p-6 overflow-y-auto space-y-4 text-sm"></div>
+        <div class="px-6 py-4 border-t-2 border-simi-light bg-simi-light/40 flex flex-wrap gap-2 justify-end">
+            <button onclick="closeConsultaDetail()" class="px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50">Cerrar</button>
+            <button id="markRevisadaBtn" onclick="markConsultaRevisada()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold shadow-md"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span id="markRevisadaText">Marcar como Revisada</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- Botón flotante IA -->
+<button id="aiFloatingBtn" onclick="openAIConsultation()" class="hidden fixed bottom-6 right-6 z-40 items-center gap-2.5 px-5 py-3.5 rounded-2xl bg-simi-blue hover:bg-simi-dark text-white font-display font-extrabold text-sm shadow-2xl shadow-simi-blue/40 border-2 border-simi-yellow transition-all transform hover:-translate-y-1">
+    <div class="relative"><i data-lucide="bot" class="w-5 h-5 text-simi-yellow"></i><span class="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-simi-blue pulse-dot"></span></div>
+    <span>Consultar Dr. Simi IA</span>
+</button>
+
+<!-- FOOTER -->
+<footer class="bg-simi-dark text-white mt-12">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm">
+        <span class="text-blue-200">Consultorios médicos Farmacias Similares</span>
+        <span class="font-display font-semibold text-simi-yellow">¡Lo mismo pero más barato!</span>
+    </div>
+</footer>
+
+<div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+<!-- ===================================================================== -->
+<!-- JAVASCRIPT                                                            -->
+<!-- ===================================================================== -->
+<script>
+    const API_BASE = window.location.origin.includes('localhost:3000') ? '/api' : 'http://localhost:3000/api';
+    const SERVICE_URL = `${API_BASE}/usuarios`;
+    const HEALTH_URL = `${API_BASE}/health`;
+    const AI_API_CONSEJOS = `${API_BASE}/ai/consejos`;
+    const AI_API_PREGUNTAR = `${API_BASE}/ai/preguntar`;
+    const CONSULTAS_URL = `${API_BASE}/consultas`;
+
+    const PATIENT_PROFILE_KEY = 'similares_active_patient_v1';
+    const WORKER_SESSION_KEY = 'similares_active_worker_v1';
+    const LOCAL_DB_KEY = 'similares_local_database_v1';
+
+    let currentTab = 'pacientes';
+    let workerAuthMode = 'login';
+    let workerSubTab = 'directorio';
+    let users = [];
+    let consultations = [];
+    let currentConsultaId = null;
+    let activePatient = null;
+    let activeWorker = null;
+    let pendingDeleteId = null;
+    let useRemoteServer = false;
+
+    const DEFAULT_SEED_DATA = [
+        { _id: 'simi-101', nombre: 'Dr. Víctor González Torres', email: 'vgonzalez@similares.com', telefono: '+52 998 210 4401', rol: 'Médico Especialista', especialidad: 'Medicina General', identificacion: 'CED-482910', ubicacion: 'Consultorio 1', estado: 'En Turno', notas: '' },
+        { _id: 'simi-102', nombre: 'Enf. Laura Hernández Ruiz', email: 'lhernandez@similares.com', telefono: '+52 998 210 4402', rol: 'Enfermería', especialidad: 'Curaciones', identificacion: 'CED-918273', ubicacion: 'Enfermería', estado: 'Activo', notas: '' }
+    ];
+
+    window.onload = async () => {
+        loadPersistedSession();
+        renderPatientSection();
+        renderWorkerSection();
+        lucide.createIcons();
+        await checkMongoConnection();
+        await fetchUsers(false);
+        if (activePatient && activePatient._id) showAIFloatingButton(true);
+    };
+
+    async function checkMongoConnection() {
+        const dot = document.getElementById('syncDot');
+        const label = document.getElementById('syncLabel');
+        const storageTag = document.getElementById('storageModeTag');
+        try {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 1500);
+            const res = await fetch(HEALTH_URL, { signal: controller.signal });
+            clearTimeout(timeout);
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            useRemoteServer = Boolean(data.connected);
+            if (useRemoteServer) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                label.textContent = 'MongoDB Conectado';
+                if (storageTag) storageTag.textContent = 'mongodb://127.0.0.1:27017/medicore_hospital';
+                return;
+            }
+        } catch (e) { useRemoteServer = false; }
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        label.textContent = 'Online';
+        if (storageTag) storageTag.textContent = 'Almacenamiento Local';
+    }
+
+    function getLocalDB() {
+        try {
+            const raw = localStorage.getItem(LOCAL_DB_KEY);
+            if (!raw) { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(DEFAULT_SEED_DATA)); return [...DEFAULT_SEED_DATA]; }
+            const p = JSON.parse(raw); return Array.isArray(p) ? p : [];
+        } catch (e) { return [...DEFAULT_SEED_DATA]; }
+    }
+    function saveLocalDB(list) { try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(list)); } catch (e) {} }
+
+    function normalizeFlexibleEmail(raw) {
+        let c = String(raw || '').trim().replace(/\s+/g, '').toLowerCase();
+        if (!c) return '';
+        if (!c.includes('@')) c = `${c}@similares.com`;
+        else { const p = c.split('@'); let d = p.slice(1).join(''); if (!d) d = 'similares.com'; else if (!d.includes('.')) d = `${d}.com`; c = `${p[0] || 'usuario'}@${d}`; }
+        return c;
+    }
+
+    function loadPersistedSession() {
+        try {
+            const sp = localStorage.getItem(PATIENT_PROFILE_KEY); if (sp) activePatient = JSON.parse(sp);
+            const sw = sessionStorage.getItem(WORKER_SESSION_KEY); if (sw) activeWorker = JSON.parse(sw);
+        } catch (e) {}
+    }
+
+    function saveActivePatientState(p) {
+        activePatient = p;
+        try { if (p) localStorage.setItem(PATIENT_PROFILE_KEY, JSON.stringify(p)); else localStorage.removeItem(PATIENT_PROFILE_KEY); } catch (e) {}
+        renderPatientSection();
+        showAIFloatingButton(Boolean(p && p._id));
+        if (p && p._id) {
+            const seenKey = `simi_ai_seen_${p._id}`;
+            if (!sessionStorage.getItem(seenKey)) { sessionStorage.setItem(seenKey, '1'); setTimeout(() => openAIConsultation(), 700); }
+        }
+    }
+    function saveActiveWorkerState(w) {
+        activeWorker = w;
+        try { if (w) sessionStorage.setItem(WORKER_SESSION_KEY, JSON.stringify(w)); else sessionStorage.removeItem(WORKER_SESSION_KEY); } catch (e) {}
+        renderWorkerSection();
+        if (w) fetchConsultations();
+    }
+
+    function switchPortalTab(tab) {
+        currentTab = tab;
+        const vp = document.getElementById('viewPacientes'), vt = document.getElementById('viewTrabajadores');
+        const bp = document.getElementById('tabBtnPacientes'), bt = document.getElementById('tabBtnTrabajadores');
+        const mp = document.getElementById('mobileTabBtnPacientes'), mt = document.getElementById('mobileTabBtnTrabajadores');
+        if (tab === 'pacientes') {
+            vp.classList.remove('hidden'); vt.classList.add('hidden');
+            bp.className = 'flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all bg-simi-yellow text-simi-dark shadow-md';
+            bt.className = 'flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-white/90 hover:text-simi-yellow';
+            mp.className = 'flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-simi-yellow text-simi-dark shadow-sm';
+            mt.className = 'flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-white bg-white/10';
+        } else {
+            vp.classList.add('hidden'); vt.classList.remove('hidden');
+            bt.className = 'flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all bg-simi-yellow text-simi-dark shadow-md';
+            bp.className = 'flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-white/90 hover:text-simi-yellow';
+            mt.className = 'flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold bg-simi-yellow text-simi-dark shadow-sm';
+            mp.className = 'flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-white bg-white/10';
+            updateKPIs(); renderWorkerTable();
+            if (activeWorker) fetchConsultations();
+        }
+        lucide.createIcons();
+    }
+
+    function renderPatientSection() {
+        const h = document.getElementById('patientHeroBanner'), c = document.getElementById('activePatientCard'), chip = document.getElementById('headerPatientChip');
+        if (!activePatient) { h.classList.remove('hidden'); c.classList.add('hidden'); chip.classList.add('hidden'); chip.classList.remove('flex'); return; }
+        h.classList.add('hidden'); c.classList.remove('hidden'); chip.classList.remove('hidden'); chip.classList.add('flex');
+        const initials = getInitials(activePatient.nombre || 'PA');
+        document.getElementById('headerPatientAvatar').textContent = initials;
+        document.getElementById('headerPatientName').textContent = activePatient.nombre || 'Paciente';
+        document.getElementById('patientDbIdBadge').textContent = activePatient._id ? `ID: ${activePatient._id}` : 'Registro Activo';
+        const imgEl = document.getElementById('patientCardAvatarImg'), textEl = document.getElementById('patientCardAvatarText');
+        if (imgEl && textEl) { imgEl.src = `https://i.pravatar.cc/150?u=${encodeURIComponent(activePatient.nombre || 'paciente')}`; imgEl.classList.remove('hidden'); textEl.classList.add('hidden'); }
+        document.getElementById('patientCardName').textContent = activePatient.nombre || '';
+        document.getElementById('patientCardIdent').textContent = activePatient.identificacion || 'Sin asignar';
+        document.getElementById('patientCardLocation').textContent = activePatient.ubicacion || 'Consulta Externa';
+        document.getElementById('patientCardPhone').textContent = activePatient.telefono || 'Sin teléfono';
+        document.getElementById('patientCardEmail').textContent = activePatient.email || 'Sin correo';
+        document.getElementById('patientCardNotes').textContent = activePatient.notas || 'Sin observaciones.';
+        lucide.createIcons();
+    }
+
+    function openPatientModal(isEditing = false) {
+        const modal = document.getElementById('patientModal');
+        document.getElementById('patientForm').reset();
+        if (isEditing && activePatient) {
+            document.getElementById('patientModalTitle').textContent = 'Editar mis Datos';
+            document.getElementById('savePatientBtnText').textContent = 'Actualizar';
+            document.getElementById('patNombre').value = activePatient.nombre || '';
+            document.getElementById('patEmail').value = activePatient.email || '';
+            document.getElementById('patTelefono').value = activePatient.telefono || '';
+            document.getElementById('patIdentificacion').value = activePatient.identificacion || '';
+            document.getElementById('patUbicacion').value = activePatient.ubicacion || '';
+            document.getElementById('patNotas').value = activePatient.notas || '';
+        } else {
+            document.getElementById('patientModalTitle').textContent = 'Darse de Alta como Paciente';
+            document.getElementById('savePatientBtnText').textContent = 'Guardar Expediente';
+        }
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+    function closePatientModal() { document.getElementById('patientModal').classList.add('hidden'); document.getElementById('patientModal').classList.remove('flex'); }
+    function switchToAnotherPatient() { saveActivePatientState(null); openPatientModal(false); }
+
+    async function handleSavePatient(event) {
+        event.preventDefault();
+        const nombre = document.getElementById('patNombre').value.trim();
+        const email = normalizeFlexibleEmail(document.getElementById('patEmail').value);
+        const telefono = document.getElementById('patTelefono').value.trim();
+        const identificacion = document.getElementById('patIdentificacion').value.trim();
+        const ubicacion = document.getElementById('patUbicacion').value.trim();
+        const notas = document.getElementById('patNotas').value.trim();
+        if (!nombre || !email || !telefono || !identificacion || !ubicacion) { showToast('Completa los campos obligatorios.', 'error'); return; }
+        const existingId = activePatient && activePatient._id && !String(activePatient._id).startsWith('simi-') ? activePatient._id : null;
+        const payload = { nombre, email, telefono, rol: 'Paciente', especialidad: 'Consulta Médica Similares', identificacion, ubicacion, estado: 'Activo', notas };
+        const btn = document.getElementById('savePatientBtn'); btn.disabled = true;
+        try {
+            let savedRecord;
+            if (useRemoteServer) {
+                const url = existingId ? `${SERVICE_URL}/${encodeURIComponent(existingId)}` : SERVICE_URL;
+                const method = existingId ? 'PUT' : 'POST';
+                const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) throw new Error();
+                savedRecord = await response.json();
+            } else {
+                const list = getLocalDB();
+                if (existingId) { const idx = list.findIndex(u => String(u._id) === String(existingId)); savedRecord = { ...payload, _id: existingId }; if (idx >= 0) list[idx] = savedRecord; else list.unshift(savedRecord); }
+                else { savedRecord = { ...payload, _id: 'simi-' + Date.now() }; list.unshift(savedRecord); }
+                saveLocalDB(list);
+            }
+            saveActivePatientState(savedRecord);
+            closePatientModal();
+            await fetchUsers(false);
+            showToast(`¡Bienvenido/a, ${nombre}!`, 'success');
+        } catch (e) { showToast('Error al guardar.', 'error'); } finally { btn.disabled = false; }
+    }
+
+    function setWorkerAuthMode(mode) {
+        workerAuthMode = mode;
+        const lb = document.getElementById('workerAuthModeLoginBtn'), rb = document.getElementById('workerAuthModeRegisterBtn');
+        const ot = document.getElementById('workerNameOptionalTag'), es = document.getElementById('workerExtraSpecialtyWrap'), st = document.getElementById('workerAuthSubmitText');
+        if (mode === 'login') {
+            lb.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold bg-simi-blue text-white shadow-xs';
+            rb.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-simi-blue hover:bg-white/60';
+            ot.classList.remove('hidden'); es.classList.add('hidden'); st.textContent = 'Acceder al Panel Médico';
+        } else {
+            rb.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold bg-simi-blue text-white shadow-xs';
+            lb.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-simi-blue hover:bg-white/60';
+            ot.classList.add('hidden'); es.classList.remove('hidden'); st.textContent = 'Registrar y Entrar';
+        }
+    }
+
+    async function handleWorkerLoginOrRegister(event) {
+        event.preventDefault();
+        const rawName = document.getElementById('workerLoginNombre').value.trim();
+        const email = normalizeFlexibleEmail(document.getElementById('workerLoginEmail').value);
+        const cedula = document.getElementById('workerLoginCedula').value.trim();
+        const password = document.getElementById('workerLoginPassword').value.trim();
+        const rol = document.getElementById('workerLoginRol').value;
+        const especialidad = document.getElementById('workerLoginEspecialidad').value.trim();
+
+        if (!email) { showToast('Ingresa tu correo.', 'error'); return; }
+        if (!cedula) { showToast('Ingresa tu cédula.', 'error'); return; }
+        if (password.length < 3) { showToast('Contraseña mínimo 3 caracteres.', 'error'); return; }
+        if (workerAuthMode === 'register' && !rawName) { showToast('Ingresa tu nombre completo.', 'error'); return; }
+
+        const btn = document.getElementById('workerAuthSubmitBtn'); btn.disabled = true;
+        try {
+            await fetchUsers(false);
+            const exists = users.find(u => (u.email || '').toLowerCase() === email.toLowerCase() || (u.identificacion || '').toLowerCase() === cedula.toLowerCase());
+
+            if (workerAuthMode === 'login') {
+                if (!exists) { showToast('Credenciales no encontradas. Usa "Registro Rápido".', 'error'); btn.disabled = false; return; }
+                if (!['Médico Especialista', 'Enfermería'].includes(exists.rol)) { showToast('Este usuario no es personal clínico.', 'error'); btn.disabled = false; return; }
+                saveActiveWorkerState(exists);
+                showToast(`Bienvenido/a, ${exists.nombre}.`, 'success');
+                document.getElementById('workerAuthForm').reset();
+            } else {
+                // Registro
+                if (exists) { showToast('Ya existe un usuario con ese correo o cédula.', 'error'); btn.disabled = false; return; }
+                const derivedName = rawName;
+                const payload = { nombre: derivedName, email, rol, identificacion: cedula, especialidad: especialidad || (rol === 'Médico Especialista' ? 'Medicina General' : 'Enfermería Clínica'), ubicacion: rol === 'Médico Especialista' ? 'Consultorio Médico' : 'Área de Enfermería', telefono: 'Extensión Interna', estado: 'En Turno', notas: 'Personal clínico activo' };
+                
+                let savedRecord;
+                if (useRemoteServer) {
+                    const r = await fetch(SERVICE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!r.ok) throw new Error();
+                    savedRecord = await r.json();
+                } else {
+                    const list = getLocalDB();
+                    savedRecord = { ...payload, _id: 'simi-' + Date.now() };
+                    list.unshift(savedRecord);
+                    saveLocalDB(list);
+                }
+                saveActiveWorkerState(savedRecord);
+                showToast(`Registro exitoso. Bienvenido/a, ${savedRecord.nombre}.`, 'success');
+                document.getElementById('workerAuthForm').reset();
+            }
+        } catch (e) { showToast('Error al procesar la solicitud.', 'error'); } finally { btn.disabled = false; }
+    }
+    function handleWorkerLogout() { saveActiveWorkerState(null); document.getElementById('workerAuthForm').reset(); showToast('Sesión cerrada.', 'info'); }
+
+    function renderWorkerSection() {
+        const a = document.getElementById('workerAuthScreen'), d = document.getElementById('workerDashboardScreen'), h = document.getElementById('headerWorkerChip');
+        if (!activeWorker) { a.classList.remove('hidden'); d.classList.add('hidden'); h.classList.add('hidden'); h.classList.remove('flex'); return; }
+        a.classList.add('hidden'); d.classList.remove('hidden'); h.classList.remove('hidden'); h.classList.add('flex');
+        const initials = getInitials(activeWorker.nombre || 'DR');
+        document.getElementById('headerWorkerAvatar').textContent = initials;
+        document.getElementById('headerWorkerName').textContent = activeWorker.nombre || 'Profesional';
+        document.getElementById('headerWorkerRole').textContent = activeWorker.rol || 'Personal Clínico';
+        const imgEl = document.getElementById('workerBannerAvatarImg'), textEl = document.getElementById('workerBannerAvatarText');
+        if (imgEl && textEl) { imgEl.src = `https://i.pravatar.cc/150?u=${encodeURIComponent(activeWorker.nombre || 'doctor')}`; imgEl.classList.remove('hidden'); textEl.classList.add('hidden'); }
+        document.getElementById('workerBannerName').textContent = activeWorker.nombre || '';
+        document.getElementById('workerBannerRoleBadge').textContent = activeWorker.rol || '';
+        document.getElementById('workerBannerCedula').textContent = activeWorker.identificacion || '--';
+        document.getElementById('workerBannerEmail').textContent = activeWorker.email || '--';
+        updateKPIs(); renderWorkerTable(); lucide.createIcons();
+    }
+
+    function switchWorkerSubTab(sub) {
+        workerSubTab = sub;
+        const dir = document.getElementById('workerSubViewDirectorio'), con = document.getElementById('workerSubViewConsultas');
+        const bd = document.getElementById('subTabDirectorio'), bc = document.getElementById('subTabConsultas');
+        if (sub === 'directorio') {
+            dir.classList.remove('hidden'); con.classList.add('hidden');
+            bd.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all bg-simi-blue text-white shadow-sm';
+            bc.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-simi-blue hover:bg-simi-light transition-all';
+            updateKPIs(); renderWorkerTable();
+        } else {
+            dir.classList.add('hidden'); con.classList.remove('hidden');
+            bc.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all bg-simi-blue text-white shadow-sm';
+            bd.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-simi-blue hover:bg-simi-light transition-all';
+            fetchConsultations();
+        }
+        lucide.createIcons();
+    }
+
+    async function fetchUsers(showNotification = false) {
+        const icon = document.getElementById('syncIcon'); if (icon) icon.classList.add('animate-spin');
+        try {
+            if (useRemoteServer) {
+                const r = await fetch(SERVICE_URL, { headers: { 'Accept': 'application/json' } });
+                if (!r.ok) throw new Error();
+                const list = await r.json(); users = Array.isArray(list) ? list : [];
+            } else { users = getLocalDB(); }
+            if (activePatient && activePatient._id && !String(activePatient._id).startsWith('simi-')) {
+                const updated = users.find(u => String(u._id) === String(activePatient._id));
+                if (updated) { activePatient = updated; localStorage.setItem(PATIENT_PROFILE_KEY, JSON.stringify(updated)); }
+            }
+            if (showNotification) showToast(`Lista actualizada (${users.length}).`, 'success');
+        } catch (e) { users = getLocalDB(); if (showNotification) showToast(`Lista local (${users.length}).`, 'info'); }
+        finally { updateKPIs(); if (currentTab === 'trabajadores' && activeWorker) renderWorkerTable(); if (icon) icon.classList.remove('animate-spin'); }
+    }
+
+    function openAdminUserModal(id = null) {
+        const modal = document.getElementById('adminUserModal'); document.getElementById('adminUserForm').reset();
+        if (id) {
+            const u = users.find(x => String(x._id) === String(id)); if (!u) return;
+            document.getElementById('adminModalTitle').textContent = 'Editar Registro';
+            document.getElementById('adminModalSubtitle').textContent = `ID: ${u._id}`;
+            document.getElementById('saveAdminUserBtnText').textContent = 'Actualizar';
+            document.getElementById('adminUserId').value = u._id || '';
+            document.getElementById('admNombre').value = u.nombre || '';
+            document.getElementById('admEmail').value = u.email || '';
+            document.getElementById('admTelefono').value = u.telefono || '';
+            document.getElementById('admRol').value = u.rol || 'Paciente';
+            document.getElementById('admEspecialidad').value = u.especialidad || '';
+            document.getElementById('admIdentificacion').value = u.identificacion || '';
+            document.getElementById('admUbicacion').value = u.ubicacion || '';
+            document.getElementById('admEstado').value = u.estado || 'Activo';
+            document.getElementById('admNotas').value = u.notas || '';
+        } else {
+            document.getElementById('adminModalTitle').textContent = 'Insertar Nuevo Registro';
+            document.getElementById('adminModalSubtitle').textContent = 'Directorio Clínico';
+            document.getElementById('saveAdminUserBtnText').textContent = 'Guardar';
+            document.getElementById('adminUserId').value = '';
+        }
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+    function closeAdminUserModal() { document.getElementById('adminUserModal').classList.add('hidden'); document.getElementById('adminUserModal').classList.remove('flex'); }
+
+    async function handleSaveAdminUser(event) {
+        event.preventDefault();
+        const id = document.getElementById('adminUserId').value.trim();
+        const nombre = document.getElementById('admNombre').value.trim();
+        const email = normalizeFlexibleEmail(document.getElementById('admEmail').value);
+        const telefono = document.getElementById('admTelefono').value.trim();
+        const rol = document.getElementById('admRol').value;
+        const especialidad = document.getElementById('admEspecialidad').value.trim();
+        const identificacion = document.getElementById('admIdentificacion').value.trim();
+        const ubicacion = document.getElementById('admUbicacion').value.trim();
+        const estado = document.getElementById('admEstado').value;
+        const notas = document.getElementById('admNotas').value.trim();
+        if (!nombre || !email || !telefono || !especialidad || !identificacion || !ubicacion) { showToast('Completa todos los campos.', 'error'); return; }
+        const payload = { nombre, email, telefono, rol, especialidad, identificacion, ubicacion, estado, notas };
+        const btn = document.getElementById('saveAdminUserBtn'); btn.disabled = true;
+        try {
+            if (useRemoteServer) {
+                const url = id ? `${SERVICE_URL}/${encodeURIComponent(id)}` : SERVICE_URL;
+                const method = id ? 'PUT' : 'POST';
+                const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!r.ok) throw new Error();
+            } else {
+                const list = getLocalDB();
+                if (id) { const i = list.findIndex(u => String(u._id) === String(id)); if (i >= 0) list[i] = { ...payload, _id: id }; }
+                else { list.unshift({ ...payload, _id: 'simi-' + Date.now() }); }
+                saveLocalDB(list);
+            }
+            closeAdminUserModal(); await fetchUsers(false);
+            showToast(id ? 'Registro actualizado.' : 'Registro guardado.', 'success');
+        } catch (e) { showToast('Error al guardar.', 'error'); } finally { btn.disabled = false; }
+    }
+
+    function promptDeleteUser(id) {
+        const u = users.find(x => String(x._id) === String(id)); if (!u) return;
+        pendingDeleteId = id;
+        document.getElementById('deleteUserName').textContent = u.nombre || 'Usuario';
+        document.getElementById('deleteUserIdent').textContent = u.identificacion || 'Sin ID';
+        document.getElementById('deleteModal').classList.remove('hidden'); document.getElementById('deleteModal').classList.add('flex');
+    }
+    function closeDeleteModal() { pendingDeleteId = null; document.getElementById('deleteModal').classList.add('hidden'); document.getElementById('deleteModal').classList.remove('flex'); }
+    async function confirmDeleteUser() {
+        if (!pendingDeleteId) return;
+        const id = String(pendingDeleteId); const btn = document.getElementById('confirmDeleteBtn'); btn.disabled = true;
+        try {
+            if (useRemoteServer) { const r = await fetch(`${SERVICE_URL}/${encodeURIComponent(id)}`, { method: 'DELETE' }); if (!r.ok) throw new Error(); }
+            else { saveLocalDB(getLocalDB().filter(u => String(u._id) !== id)); }
+            if (activePatient && String(activePatient._id) === id) saveActivePatientState(null);
+            closeDeleteModal(); await fetchUsers(false); showToast('Registro eliminado.', 'success');
+        } catch (e) { showToast('Error al eliminar.', 'error'); } finally { btn.disabled = false; }
+    }
+
+    function updateKPIs() {
+        document.getElementById('kpi-total').textContent = users.length;
+        document.getElementById('kpi-pacientes').textContent = users.filter(u => (u.rol || '').toLowerCase().includes('paciente')).length;
+        document.getElementById('kpi-medicos').textContent = users.filter(u => (u.rol || '').toLowerCase().includes('médico')).length;
+        document.getElementById('kpi-enfermeria').textContent = users.filter(u => (u.rol || '').toLowerCase().includes('enfermer')).length;
+    }
+
+    function renderWorkerTable() {
+        const tbody = document.getElementById('usersTableBody'), empty = document.getElementById('emptyState');
+        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+        const roleFilter = document.getElementById('filterRole').value, statusFilter = document.getElementById('filterStatus').value;
+        const filtered = users.filter(u => {
+            const n = String(u.nombre || '').toLowerCase(), e = String(u.email || '').toLowerCase(), i = String(u.identificacion || '').toLowerCase(), s = String(u.especialidad || '').toLowerCase(), ub = String(u.ubicacion || '').toLowerCase();
+            const q = !query || n.includes(query) || e.includes(query) || i.includes(query) || s.includes(query) || ub.includes(query);
+            return q && (roleFilter === 'ALL' || u.rol === roleFilter) && (statusFilter === 'ALL' || u.estado === statusFilter);
+        });
+        document.getElementById('recordsCountBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
+        if (filtered.length === 0) { tbody.innerHTML = ''; empty.classList.remove('hidden'); document.getElementById('emptyStateTitle').textContent = users.length > 0 ? 'Sin coincidencias' : 'No hay registros'; return; }
+        empty.classList.add('hidden');
+        tbody.innerHTML = filtered.map(u => {
+            const recordId = String(u._id || '');
+            const avatarSeed = encodeURIComponent(u.nombre || 'user');
+            return `<tr class="hover:bg-simi-light/50 transition-colors">
+                <td class="py-4 px-6"><div class="flex items-center gap-3.5"><div class="w-10 h-10 rounded-xl overflow-hidden border-2 ${getAvatarBorder(u.rol)} shrink-0"><img src="https://i.pravatar.cc/80?u=${avatarSeed}" alt="" class="w-full h-full object-cover"></div><div class="min-w-0"><p class="font-bold text-simi-dark truncate">${escapeHTML(u.nombre || '')}</p><p class="text-xs text-slate-500 truncate">${escapeHTML(u.email || '')}</p></div></div></td>
+                <td class="py-4 px-4">${getRoleBadgeHTML(u.rol || 'Paciente')}</td>
+                <td class="py-4 px-4"><span class="text-xs sm:text-sm text-slate-700 font-semibold">${escapeHTML(u.especialidad || '')}</span></td>
+                <td class="py-4 px-4"><div class="flex flex-col gap-1"><span class="inline-block w-fit text-xs font-extrabold text-simi-blue bg-simi-light px-2.5 py-0.5 rounded-lg border border-simi-blue/20">${escapeHTML(u.identificacion || '')}</span>${u.ubicacion ? `<span class="text-[11px] font-medium text-slate-500">${escapeHTML(u.ubicacion)}</span>` : ''}</div></td>
+                <td class="py-4 px-4">${getStatusBadgeHTML(u.estado || 'Activo')}</td>
+                <td class="py-4 px-6 text-right"><div class="inline-flex items-center justify-end gap-2"><button onclick="openAdminUserModal('${escapeHTML(recordId)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-simi-blue/20 bg-white hover:bg-simi-yellow text-simi-dark text-xs font-bold"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>Editar</span></button><button onclick="promptDeleteUser('${escapeHTML(recordId)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-rose-200 bg-white hover:bg-simi-red text-simi-red hover:text-white text-xs font-bold"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Eliminar</span></button></div></td>
+            </tr>`;
+        }).join('');
+        lucide.createIcons();
+    }
+    function resetWorkerFilters() { document.getElementById('searchInput').value = ''; document.getElementById('filterRole').value = 'ALL'; document.getElementById('filterStatus').value = 'ALL'; renderWorkerTable(); }
+
+    function getInitials(name) {
+        const c = String(name).replace(/^(Dr\.|Dra\.|Dr\(a\)\.|Enf\.|Lic\.)\s+/i, '');
+        const p = c.split(' ').filter(Boolean);
+        if (p.length === 0) return 'FS'; if (p.length === 1) return p[0].slice(0, 2).toUpperCase();
+        return (p[0][0] + p[1][0]).toUpperCase();
+    }
+    function getAvatarBorder(rol) { const r = (rol || '').toLowerCase(); if (r.includes('médico')) return 'border-simi-yellow'; if (r.includes('enfermer')) return 'border-rose-200'; return 'border-simi-blue'; }
+    function getRoleBadgeHTML(rol) {
+        const r = (rol || '').toLowerCase(); let cls = 'bg-amber-100 text-simi-dark border-simi-yellow';
+        if (r.includes('médico')) cls = 'bg-simi-light text-simi-blue border-simi-blue/30'; else if (r.includes('enfermer')) cls = 'bg-rose-50 text-simi-red border-rose-200';
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold border ${cls}">${escapeHTML(rol)}</span>`;
+    }
+    function getStatusBadgeHTML(estado) {
+        const s = { 'Activo': { bg: 'bg-emerald-50 text-emerald-800 border-emerald-300', d: 'bg-emerald-500' }, 'En Turno': { bg: 'bg-simi-light text-simi-blue border-simi-blue/30', d: 'bg-simi-blue' }, 'En Consulta': { bg: 'bg-amber-100 text-simi-dark border-simi-yellow', d: 'bg-amber-500' }, 'Inactivo': { bg: 'bg-slate-100 text-slate-600 border-slate-300', d: 'bg-slate-400' } };
+        const c = s[estado] || s['Activo'];
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${c.bg}"><span class="w-1.5 h-1.5 rounded-full ${c.d}"></span>${escapeHTML(estado)}</span>`;
+    }
+    function escapeHTML(str) { return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function showToast(message, type = 'info') {
+        const c = document.getElementById('toastContainer'), t = document.createElement('div');
+        const colors = { success: 'bg-simi-blue text-white border-simi-yellow', error: 'bg-simi-red text-white border-simi-yellow', info: 'bg-simi-dark text-white border-simi-yellow' };
+        const icons = { success: 'check-circle-2', error: 'alert-circle', info: 'info' };
+        t.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-bold fade-in ${colors[type] || colors.info}`;
+        t.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0 text-simi-yellow"></i><span>${escapeHTML(message)}</span>`;
+        c.appendChild(t); lucide.createIcons();
+        setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'all 0.25s ease'; setTimeout(() => t.remove(), 250); }, 3500);
+    }
+
+    // ==================== IA ====================
+    function showAIFloatingButton(show) {
+        const btn = document.getElementById('aiFloatingBtn'); if (!btn) return;
+        if (show) { btn.classList.remove('hidden'); btn.classList.add('flex'); } else { btn.classList.add('hidden'); btn.classList.remove('flex'); }
+    }
+
+    async function openAIConsultation() {
+        const modal = document.getElementById('aiConsultModal'); modal.classList.remove('hidden'); modal.classList.add('flex'); lucide.createIcons();
+        document.getElementById('aiGreeting').textContent = 'Consultando tu expediente...';
+        document.getElementById('aiConsejosGrid').innerHTML = '<div class="col-span-full text-center py-6"><div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-simi-blue border-t-simi-yellow"></div></div>';
+        document.getElementById('aiChatHistory').innerHTML = '';
+        try {
+            if (activePatient && activePatient._id && useRemoteServer) {
+                const r = await fetch(`${AI_API_CONSEJOS}/${encodeURIComponent(activePatient._id)}?save=true`);
+                if (!r.ok) throw new Error();
+                const data = await r.json();
+                document.getElementById('aiGreeting').textContent = data.saludo || 'Consejos para ti:';
+                renderAITips(data.consejos || []);
+                return;
+            }
+            throw new Error('No backend');
+        } catch (e) {
+            const tips = getConsejosLocalesFallback(activePatient);
+            document.getElementById('aiGreeting').textContent = `Hola ${activePatient?.nombre?.split(' ')[0] || ''} 👋, estos son consejos de salud personalizados:`;
+            renderAITips(tips);
+        }
+    }
+    function renderAITips(tips) {
+        const grid = document.getElementById('aiConsejosGrid');
+        if (!tips.length) { grid.innerHTML = '<div class="col-span-full text-sm text-slate-500 text-center py-4">No hay consejos específicos. Consulta al médico presencial.</div>'; return; }
+        grid.innerHTML = tips.map(t => `<div class="p-3.5 rounded-2xl bg-gradient-to-br from-simi-light/80 to-white border-2 border-simi-blue/15 hover:border-simi-yellow transition-all"><div class="flex items-start gap-2.5"><span class="text-2xl shrink-0">${t.emoji || '💡'}</span><div class="min-w-0"><div class="flex items-center gap-1.5 flex-wrap"><h5 class="text-xs font-extrabold text-simi-dark">${escapeHTML(t.titulo)}</h5>${t.urgencia === 'alta' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-simi-red text-white font-black">URGENTE</span>' : ''}</div><p class="text-[11px] text-slate-600 leading-snug mt-1">${escapeHTML(t.contenido)}</p>${t.categoria ? `<span class="inline-block mt-1.5 text-[9px] px-1.5 py-0.5 rounded bg-simi-blue/10 text-simi-blue font-bold uppercase">${escapeHTML(t.categoria)}</span>` : ''}</div></div></div>`).join('');
+    }
+    function appendChatMessage(role, text) {
+        const c = document.getElementById('aiChatHistory'), isUser = role === 'user';
+        const d = document.createElement('div');
+        d.className = `flex ${isUser ? 'justify-end' : 'justify-start'} fade-in`;
+        d.innerHTML = `<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${isUser ? 'bg-simi-blue text-white rounded-br-sm' : 'bg-simi-light text-simi-dark border border-simi-blue/15 rounded-bl-sm'}">${!isUser ? '<div class="flex items-center gap-1 mb-1 text-[10px] font-extrabold text-simi-blue uppercase"><i data-lucide="bot" class="w-3 h-3"></i> Dr. Simi IA</div>' : ''}<div>${text.replace(/\n/g, '<br>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</div></div>`;
+        c.appendChild(d); c.scrollTop = c.scrollHeight; lucide.createIcons();
+    }
+    async function sendAIMessage(event) {
+        if (event) event.preventDefault();
+        const input = document.getElementById('aiChatInput'), pregunta = input.value.trim();
+        if (!pregunta) return;
+        appendChatMessage('user', escapeHTML(pregunta)); input.value = '';
+        const btn = document.getElementById('aiChatSendBtn'); btn.disabled = true;
+        const loadId = 'loading-' + Date.now();
+        const c = document.getElementById('aiChatHistory');
+        const ld = document.createElement('div'); ld.id = loadId; ld.className = 'flex justify-start fade-in';
+        ld.innerHTML = `<div class="px-3.5 py-2.5 rounded-2xl bg-simi-light border border-simi-blue/15 text-xs text-simi-blue font-bold flex items-center gap-2"><span class="inline-block w-2 h-2 rounded-full bg-simi-blue animate-bounce"></span><span class="inline-block w-2 h-2 rounded-full bg-simi-blue animate-bounce" style="animation-delay:.15s"></span><span class="inline-block w-2 h-2 rounded-full bg-simi-blue animate-bounce" style="animation-delay:.3s"></span>Pensando...</div>`;
+        c.appendChild(ld); c.scrollTop = c.scrollHeight;
+        try {
+            let respuesta;
+            if (useRemoteServer) {
+                const r = await fetch(AI_API_PREGUNTAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pregunta, pacienteId: activePatient?._id || null, paciente: activePatient || null }) });
+                if (!r.ok) throw new Error();
+                const data = await r.json(); respuesta = data.respuesta;
+            } else { respuesta = getRespuestaLocalFallback(pregunta, activePatient); }
+            document.getElementById(loadId)?.remove();
+            appendChatMessage('assistant', respuesta);
+        } catch (e) { document.getElementById(loadId)?.remove(); appendChatMessage('assistant', '⚠️ No pude contactar al servidor. Intenta de nuevo.'); }
+        finally { btn.disabled = false; }
+    }
+    function quickAsk(texto) { document.getElementById('aiChatInput').value = texto; sendAIMessage(); }
+    function closeAIConsultation() { document.getElementById('aiConsultModal').classList.add('hidden'); document.getElementById('aiConsultModal').classList.remove('flex'); }
+
+    // ==================== CONSULTAS (MÉDICOS) ====================
+    async function fetchConsultations() {
+        if (!useRemoteServer) { consultations = []; renderConsultationsList(); return; }
+        try {
+            const [list, stats] = await Promise.all([
+                fetch(CONSULTAS_URL).then(r => r.ok ? r.json() : []),
+                fetch(`${CONSULTAS_URL}/stats`).then(r => r.ok ? r.json() : { total: 0, noRevisadas: 0, hoy: 0, urgentes: 0 })
+            ]);
+            consultations = Array.isArray(list) ? list : [];
+            document.getElementById('consultaKpiTotal').textContent = stats.total || 0;
+            document.getElementById('consultaKpiNoRevisadas').textContent = stats.noRevisadas || 0;
+            document.getElementById('consultaKpiHoy').textContent = stats.hoy || 0;
+            document.getElementById('consultaKpiUrgentes').textContent = stats.urgentes || 0;
+            const badge = document.getElementById('unreadBadge');
+            if (stats.noRevisadas > 0) { badge.textContent = stats.noRevisadas; badge.classList.remove('hidden'); }
+            else { badge.classList.add('hidden'); }
+            renderConsultationsList();
+        } catch (e) { console.warn(e); }
+    }
+
+    function renderConsultationsList() {
+        const cont = document.getElementById('consultasListContainer'), empty = document.getElementById('consultasEmptyState');
+        const q = (document.getElementById('searchConsulta')?.value || '').toLowerCase().trim();
+        const estado = document.getElementById('filterConsultaEstado')?.value || 'ALL';
+        const prioridad = document.getElementById('filterConsultaPrioridad')?.value || 'ALL';
+        const filtered = consultations.filter(c => {
+            const matchQ = !q || (c.pacienteNombre || '').toLowerCase().includes(q) || (c.pregunta || '').toLowerCase().includes(q);
+            const matchEstado = estado === 'ALL' || String(c.revisada) === estado;
+            const matchPrioridad = prioridad === 'ALL' || c.prioridad === prioridad;
+            return matchQ && matchEstado && matchPrioridad;
+        });
+        if (filtered.length === 0) { cont.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+        cont.innerHTML = filtered.map(c => {
+            const prio = c.prioridad || 'normal';
+            const prioColors = { urgente: 'bg-simi-red text-white', alta: 'bg-amber-100 text-amber-800 border-amber-300', normal: 'bg-simi-light text-simi-blue', baja: 'bg-slate-100 text-slate-600' };
+            const prioLabel = { urgente: '🚨 URGENTE', alta: '⚠️ ALTA', normal: 'Normal', baja: 'Baja' };
+            const fecha = new Date(c.createdAt).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+            return `<div class="bg-white rounded-2xl border-2 border-simi-blue/15 hover:border-simi-blue transition-all shadow-xs overflow-hidden">
+                <div class="p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${prioColors[prio]}">${prioLabel[prio]}</span>
+                        <span class="text-xs text-slate-500 font-semibold">${fecha}</span>
+                        ${c.revisada ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-300"><i data-lucide="check" class="w-3 h-3"></i>Revisada</span>' : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700 border border-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Sin revisar</span>'}
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl overflow-hidden border-2 border-simi-blue shrink-0"><img src="https://i.pravatar.cc/80?u=${encodeURIComponent(c.pacienteNombre || 'p')}" class="w-full h-full object-cover"></div>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-simi-dark truncate">${escapeHTML(c.pacienteNombre || 'Paciente')}</p>
+                            <p class="text-xs text-slate-500">${escapeHTML(c.pacienteIdentificacion || 'Sin expediente')}</p>
+                            <p class="text-sm text-slate-700 font-semibold mt-2 line-clamp-2"><strong class="text-simi-blue">Pregunta:</strong> ${escapeHTML(c.pregunta || '')}</p>
+                        </div>
+                        <button onclick="openConsultaDetail('${escapeHTML(String(c._id))}')" class="shrink-0 px-3 py-2 rounded-lg bg-simi-blue hover:bg-simi-dark text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="eye" class="w-3.5 h-3.5"></i>Ver</button>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+        lucide.createIcons();
+    }
+
+    function openConsultaDetail(id) {
+        const c = consultations.find(x => String(x._id) === String(id)); if (!c) return;
+        currentConsultaId = id;
+        const fecha = new Date(c.createdAt).toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' });
+        document.getElementById('consultaDetailFecha').textContent = fecha;
+        const prio = c.prioridad || 'normal';
+        const prioColors = { urgente: 'bg-simi-red text-white', alta: 'bg-amber-500 text-white', normal: 'bg-simi-blue text-white', baja: 'bg-slate-400 text-white' };
+        document.getElementById('consultaDetailBody').innerHTML = `
+            <div class="flex items-center gap-3 pb-3 border-b border-slate-200">
+                <div class="w-14 h-14 rounded-xl overflow-hidden border-2 border-simi-blue shrink-0"><img src="https://i.pravatar.cc/150?u=${encodeURIComponent(c.pacienteNombre || 'p')}" class="w-full h-full object-cover"></div>
+                <div><h4 class="font-display font-extrabold text-simi-dark">${escapeHTML(c.pacienteNombre || 'Paciente')}</h4><p class="text-xs text-slate-500">${escapeHTML(c.pacienteIdentificacion || '')} · ${escapeHTML(c.pacienteTelefono || 'Sin teléfono')}</p></div>
+                <span class="ml-auto px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${prioColors[prio]}">${prio}</span>
+            </div>
+            ${c.pacienteNotas ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><p class="text-[11px] font-extrabold text-amber-800 uppercase mb-1">Notas del Expediente</p><p class="text-xs text-slate-700">${escapeHTML(c.pacienteNotas)}</p></div>` : ''}
+            <div class="p-3 rounded-xl bg-simi-light border border-simi-blue/20"><p class="text-[11px] font-extrabold text-simi-blue uppercase mb-1">💬 Pregunta del Paciente</p><p class="text-sm text-slate-800 font-semibold">${escapeHTML(c.pregunta || '')}</p></div>
+            <div class="p-3 rounded-xl bg-white border-2 border-simi-blue/15"><p class="text-[11px] font-extrabold text-simi-blue uppercase mb-1">🤖 Respuesta del Dr. Simi IA</p><p class="text-sm text-slate-700 whitespace-pre-line">${escapeHTML(c.respuesta || '')}</p></div>
+            ${c.revisada ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-[11px] font-extrabold text-emerald-800 uppercase mb-1">✅ Revisada por ${escapeHTML(c.revisadaPor || 'Médico')}</p><p class="text-xs text-slate-700">${new Date(c.revisadaEn).toLocaleString('es-MX')}</p>${c.notasMedico ? `<p class="text-xs text-slate-700 mt-2 italic">"${escapeHTML(c.notasMedico)}"</p>` : ''}</div>` : ''}
+        `;
+        document.getElementById('markRevisadaBtn').style.display = c.revisada ? 'none' : 'flex';
+        document.getElementById('consultaDetailModal').classList.remove('hidden');
+        document.getElementById('consultaDetailModal').classList.add('flex');
+        lucide.createIcons();
+    }
+    function closeConsultaDetail() { document.getElementById('consultaDetailModal').classList.add('hidden'); document.getElementById('consultaDetailModal').classList.remove('flex'); currentConsultaId = null; }
+
+    async function markConsultaRevisada() {
+        if (!currentConsultaId || !activeWorker) return;
+        const btn = document.getElementById('markRevisadaBtn'); btn.disabled = true;
+        try {
+            const r = await fetch(`${CONSULTAS_URL}/${encodeURIComponent(currentConsultaId)}/revisar`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ revisadaPor: activeWorker.nombre, revisadaPorId: activeWorker._id || null, notasMedico: '' })
+            });
+            if (!r.ok) throw new Error();
+            showToast('Consulta marcada como revisada.', 'success');
+            closeConsultaDetail();
+            await fetchConsultations();
+        } catch (e) { showToast('No se pudo actualizar.', 'error'); }
+        finally { btn.disabled = false; }
+    }
+
+    // ==================== FALLBACK LOCAL ====================
+    const CONSEJOS_LOCALES = [
+        { categoria: 'general', titulo: 'Lávate las manos', emoji: '🧼', contenido: 'Agua y jabón 20 segundos.', palabrasClave: ['general','higiene','infeccion'] },
+        { categoria: 'general', titulo: 'Chequeo anual', emoji: '🩺', contenido: 'Revisión anual: presión, glucosa, colesterol.', palabrasClave: ['general','chequeo','prevencion'] },
+        { categoria: 'diabetes', titulo: 'Controla tu glucosa', emoji: '🩸', contenido: 'Mide tu glucosa en ayunas cada mañana.', palabrasClave: ['diabetes','glucosa','azucar'] },
+        { categoria: 'hipertension', titulo: 'Reduce el sodio', emoji: '🧂', contenido: 'Menos de 5 g de sal al día.', palabrasClave: ['hipertension','presion','sal'] },
+        { categoria: 'embarazo', titulo: 'Ácido fólico', emoji: '🤰', contenido: '400 mcg diarios + control prenatal.', palabrasClave: ['embarazo','prenatal'] },
+        { categoria: 'salud_mental', titulo: 'Respiración 4-7-8', emoji: '🧘', contenido: 'Inhala 4s, retén 7s, exhala 8s.', palabrasClave: ['ansiedad','estres','mental'] },
+        { categoria: 'respiratorio', titulo: 'Signos de alarma', emoji: '🫁', contenido: 'Dificultad respiratoria = urgencias.', palabrasClave: ['respiratorio','tos','asma'] }
+    ];
+    function normalizarLocal(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function getConsejosLocalesFallback(paciente) {
+        const texto = normalizarLocal(`${paciente?.notas || ''} ${paciente?.especialidad || ''}`);
+        const scored = CONSEJOS_LOCALES.map(c => { let s = 0; c.palabrasClave.forEach(k => { if (texto.includes(normalizarLocal(k))) s += 10; }); return { ...c, _s: s }; });
+        const m = scored.filter(c => c._s > 0).sort((a, b) => b._s - a._s);
+        if (m.length) return m.slice(0, 6);
+        return scored.filter(c => c.categoria === 'general').slice(0, 4);
+    }
+    function getRespuestaLocalFallback(pregunta, paciente) {
+        const tips = getConsejosLocalesFallback({ notas: `${paciente?.notas || ''} ${pregunta}`, especialidad: paciente?.especialidad });
+        if (!tips.length) return 'No encontré información específica. Consulta en el consultorio Similares más cercano.';
+        const cuerpo = tips.slice(0, 2).map((t, i) => `${i + 1}. ${t.emoji} **${t.titulo}**\n${t.contenido}`).join('\n\n');
+        return `Según tu consulta:\n\n${cuerpo}\n\n⚠️ *Consejo informativo. No sustituye consulta médica.*`;
+    }
+</script>
+</body>
+</html>
